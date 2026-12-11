@@ -26,5 +26,49 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    dir('usernest/usernest') {
+                        sh '''
+                            IMAGE_USER=$(printf '%s' "$DOCKERHUB_USER" | tr '[:upper:]' '[:lower:]')
+
+                            docker build \
+                                -t "$IMAGE_USER/usernest:$BUILD_NUMBER" \
+                                -t "$IMAGE_USER/usernest:latest" .
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        set -e
+
+                        IMAGE_USER=$(printf '%s' "$DOCKERHUB_USER" | tr '[:upper:]' '[:lower:]')
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker push "$IMAGE_USER/usernest:$BUILD_NUMBER"
+                        docker push "$IMAGE_USER/usernest:latest"
+
+                        docker logout
+                    '''
+                }
+            }
+        }
     }
 }
