@@ -1,0 +1,30 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Checking out UserNest from GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Maven Build') {
+            steps {
+                dir('usernest/usernest') {
+                    sh 'mvn clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                dir('usernest/usernest') {
+                    sh 'mvn test'
+                }
+            }
+        }
+    }
+}
