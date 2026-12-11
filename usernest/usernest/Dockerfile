@@ -1,32 +1,22 @@
-# ===============================
-# STAGE 1: Build the application
-# ===============================
-FROM eclipse-temurin:17-jdk-alpine AS build
+
+# Stage 1: Build the application
+FROM eclipse-temurin:17-jdk AS build
 
 WORKDIR /app
 
-# Copy pom.xml and download dependencies
-COPY pom.xml .
-COPY .mvn .mvn
-COPY mvnw .
-RUN chmod +x mvnw
-RUN ./mvnw dependency:go-offline
+COPY . .
 
-# Copy source code
-COPY src src
+RUN chmod +x mvnw 2>/dev/null || true
 
-# Build jar
-RUN ./mvnw clean package -DskipTests
+RUN if [ -f mvnw ]; then ./mvnw clean package -DskipTests; else apt-get update && apt-get install -y maven && mvn clean package -DskipTests; fi
 
-# ===============================
-# STAGE 2: Run the application
-# ===============================
-FROM eclipse-temurin:17-jdk-alpine
+
+# Stage 2: Run the application
+FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-# Copy jar from build stage
-COPY --from=build /app/target/*jar app.jar
+COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8080
 
